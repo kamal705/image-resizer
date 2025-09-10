@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- PWA Meta Tags -->
+    <title>Image Resizer</title>
+    <meta name="theme-color" content="#4f46e5"/>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+
+    <!-- Styles and Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        input[type='number']::-webkit-inner-spin-button,
+        input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type='number'] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="container max-w-4xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">Pengubah Ukuran Gambar</h1>
+            <p class="text-gray-500 mt-2">Ubah skala gambar Anda secara offline.</p>
+        </div>
+
+        <div id="upload-area" class="text-center p-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors">
+            <input type="file" id="image-input" accept="image/*" class="hidden">
+            <label for="image-input" class="cursor-pointer">
+                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <p class="mt-2 text-sm text-gray-600"><span class="font-semibold text-indigo-600">Klik untuk mengunggah</span> atau seret gambar.</p>
+                <p class="text-xs text-gray-500">PNG, JPG, GIF</p>
+            </label>
+        </div>
+        
+        <div id="editor-area" class="hidden mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-gray-50 p-6 rounded-lg">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Pengaturan Ukuran</h2>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="width-input" class="block text-sm font-medium text-gray-700">Lebar (px)</label>
+                            <input type="number" id="width-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label for="height-input" class="block text-sm font-medium text-gray-700">Tinggi (px)</label>
+                            <input type="number" id="height-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        </div>
+                    </div>
+                    <div class="relative flex items-start">
+                        <div class="flex h-5 items-center"><input id="aspect-ratio-checkbox" type="checkbox" checked class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"></div>
+                        <div class="ml-3 text-sm"><label for="aspect-ratio-checkbox" class="font-medium text-gray-700">Pertahankan Aspek Rasio</label></div>
+                    </div>
+                    <div class="pt-4"><button id="resize-button" class="w-full bg-indigo-600 text-white font-semibold py-2 px-4 rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform active:scale-95">Ubah Ukuran</button></div>
+                </div>
+                <div id="result-area" class="hidden mt-6 text-center">
+                    <h3 class="text-lg font-semibold text-gray-700">Hasil Gambar</h3>
+                    <p class="text-sm text-gray-500 mb-2">Resolusi: <span id="result-resolution"></span></p>
+                    <canvas id="result-canvas" class="mx-auto max-w-full rounded-md shadow-md"></canvas>
+                    <a id="download-link" href="#" download="gambar-diubah.png" class="mt-4 inline-block w-full bg-green-600 text-white font-semibold py-2 px-4 rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform transform active:scale-95">Unduh Gambar</a>
+                    <button id="start-over-button" class="mt-2 inline-block w-full bg-gray-500 text-white font-semibold py-2 px-4 rounded-md shadow-sm hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition-transform transform active:scale-95">Ubah Gambar Lain</button>
+                </div>
+            </div>
+            <div class="text-center">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Gambar Asli</h2>
+                <p class="text-sm text-gray-500 mb-2">Resolusi: <span id="original-resolution"></span></p>
+                <div class="bg-gray-100 p-2 rounded-lg inline-block"><img id="original-image-preview" src="#" alt="Preview Gambar Asli" class="max-w-full max-h-96 rounded-md shadow-md"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- PWA Service Worker Registration ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').then(registration => {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+
+        // --- App Logic ---
+        const uploadArea = document.getElementById('upload-area'), imageInput = document.getElementById('image-input'), editorArea = document.getElementById('editor-area'), originalImagePreview = document.getElementById('original-image-preview'), originalResolution = document.getElementById('original-resolution'), widthInput = document.getElementById('width-input'), heightInput = document.getElementById('height-input'), aspectRatioCheckbox = document.getElementById('aspect-ratio-checkbox'), resizeButton = document.getElementById('resize-button'), resultArea = document.getElementById('result-area'), resultCanvas = document.getElementById('result-canvas'), resultResolution = document.getElementById('result-resolution'), downloadLink = document.getElementById('download-link'), startOverButton = document.getElementById('start-over-button');
+        let originalImage = null, originalAspectRatio = 1;
+        const handleImageUpload = file => { if (!file || !file.type.startsWith('image/')) { alert('Silakan pilih file gambar yang valid.'); return; } const reader = new FileReader(); reader.onload = e => { originalImage = new Image(); originalImage.onload = () => { originalAspectRatio = originalImage.width / originalImage.height; originalImagePreview.src = e.target.result; originalResolution.textContent = `${originalImage.width} x ${originalImage.height} px`; widthInput.value = originalImage.width; heightInput.value = originalImage.height; uploadArea.classList.add('hidden'); editorArea.classList.remove('hidden'); resultArea.classList.add('hidden'); }; originalImage.src = e.target.result; }; reader.readAsDataURL(file); };
+        imageInput.addEventListener('change', e => { handleImageUpload(e.target.files[0]); });
+        uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('border-indigo-500', 'bg-indigo-50'); });
+        uploadArea.addEventListener('dragleave', () => { uploadArea.classList.remove('border-indigo-500', 'bg-indigo-50'); });
+        uploadArea.addEventListener('drop', e => { e.preventDefault(); uploadArea.classList.remove('border-indigo-500', 'bg-indigo-50'); handleImageUpload(e.dataTransfer.files[0]); });
+        widthInput.addEventListener('input', () => { if (aspectRatioCheckbox.checked && originalImage) { const newWidth = parseInt(widthInput.value); if (!isNaN(newWidth) && newWidth > 0) { heightInput.value = Math.round(newWidth / originalAspectRatio); } } });
+        heightInput.addEventListener('input', () => { if (aspectRatioCheckbox.checked && originalImage) { const newHeight = parseInt(heightInput.value); if (!isNaN(newHeight) && newHeight > 0) { widthInput.value = Math.round(newHeight * originalAspectRatio); } } });
+        resizeButton.addEventListener('click', () => { if (!originalImage) return; const newWidth = parseInt(widthInput.value), newHeight = parseInt(heightInput.value); if (isNaN(newWidth) || isNaN(newHeight) || newWidth <= 0 || newHeight <= 0) { alert('Lebar dan tinggi harus berupa angka positif.'); return; } resultCanvas.width = newWidth; resultCanvas.height = newHeight; const ctx = resultCanvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(originalImage, 0, 0, newWidth, newHeight); resultResolution.textContent = `${newWidth} x ${newHeight} px`; resultArea.classList.remove('hidden'); resultCanvas.toBlob(blob => { downloadLink.href = URL.createObjectURL(blob); }, 'image/png', 0.95); });
+        startOverButton.addEventListener('click', () => { editorArea.classList.add('hidden'); uploadArea.classList.remove('hidden'); originalImage = null; originalImagePreview.src = '#'; imageInput.value = ''; originalResolution.textContent = ''; });
+    </script>
+
+</body>
+</html>
+
